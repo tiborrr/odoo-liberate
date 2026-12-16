@@ -24,3 +24,32 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - name: Ruff
         run: uvx ruff check src tests
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: odoo_liberate
+          POSTGRES_PASSWORD: odoo_liberate
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U odoo_liberate"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ODOO_LIBERATE_PG_TESTS: "1"
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: odoo_liberate
+      PGPASSWORD: odoo_liberate
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -q && sudo apt-get install -y -q postgresql-client)
+      - name: Run end-to-end tests against PostgreSQL 18
+        run: uv run --no-project --python 3.13 python -m unittest tests.test_integration -v
