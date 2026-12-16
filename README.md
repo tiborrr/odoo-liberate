@@ -117,6 +117,13 @@ Tests use only the standard library:
 python3 -m unittest discover -s tests -v
 ```
 
+The end-to-end tests in `tests/test_integration.py` restore a small fake Odoo Online backup into a real PostgreSQL and check the result. They run in CI against PostgreSQL 18; locally, point them at a server where the user is a superuser:
+
+```bash
+ODOO_LIBERATE_PG_TESTS=1 PGHOST=127.0.0.1 PGPORT=5432 PGUSER=odoo PGPASSWORD=... \
+  python3 -m unittest tests.test_integration -v
+```
+
 The bundled Community module lists (`src/odoo_liberate/community_modules/<version>.txt`) are generated from `odoo/odoo` and `odoo/design-themes`. Refresh them, or add a new Odoo version, with:
 
 ```bash
