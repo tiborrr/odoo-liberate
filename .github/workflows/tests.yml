@@ -1,0 +1,19 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.8", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      # uv provides interpreters (incl. 3.8) that setup-python no longer ships for current runners.
+      - uses: astral-sh/setup-uv@v7
+      - name: Run unit tests
+        run: uv run --no-project --python ${{ matrix.python-version }} python -m unittest discover -s tests -v

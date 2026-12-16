@@ -25,8 +25,8 @@ The script will automatically strip this mode from all window actions and delete
 
 ### 2. Unsupported Modules
 
-By default, the script uninstalls ALL modules that have `license = 'OEEL-1'`. However, some custom or obscure modules might slip through.
-Add the module's technical name to the `UNSUPPORTED_MODULES` list:
+By default, the script uninstalls ALL modules that have `license = 'OEEL-1'`, every Odoo-authored module missing from the bundled Community module list for the detected version (`src/odoo_liberate/community_modules/`), and every module that depends on one of them. However, some custom or obscure modules might slip through.
+To support a new Odoo version, run `scripts/update_community_modules.sh <version>`. For anything else, add the module's technical name to the `UNSUPPORTED_MODULES` list:
 ```python
 UNSUPPORTED_MODULES = [
     "studio_customization",
@@ -48,7 +48,7 @@ CUSTOM_CLEANUP_QUERIES = [
 
 1. Fork the repository
 2. Edit `src/odoo_liberate/queries.py`
-3. Test your changes locally against a database backup
+3. Run `python3 -m unittest discover -s tests -v` and test your changes locally against a database backup
 4. Submit a Pull Request explaining what module/view mode you added and what error it resolves
 
 Thank you for helping liberate Odoo databases!
