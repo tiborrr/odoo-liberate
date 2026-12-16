@@ -67,6 +67,12 @@ class UninstallQueryTest(unittest.TestCase):
         secure = cli.build_scrub_queries(reset_security=True)
         self.assertEqual(len(secure) - len(plain), len(cli.SECURITY_CLEANUP_QUERIES))
 
+    def test_scrub_deactivates_crons_of_uninstalled_modules(self):
+        crons = [q for q in cli.build_scrub_queries() if q.startswith("UPDATE ir_cron")]
+        self.assertEqual(len(crons), 1)
+        self.assertIn("model = 'ir.cron'", crons[0])
+        self.assertIn("state = 'uninstalled'", crons[0])
+
     def test_pending_select_covers_all_pending_states(self):
         q = cli.build_pending_select()
         for state in ("to install", "to upgrade", "to remove"):

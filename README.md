@@ -51,7 +51,7 @@ Step 1 does all of this automatically:
    - uninstalls every Enterprise (`OEEL-1`) module;
    - uninstalls Odoo's own modules that Odoo Community does not ship, using the bundled module list for that version (17.0, 18.0 and 19.0). This catches Odoo Online modules with an LGPL-3 license that are not in Community, such as `account_online_payment`, `ai_fields` or `hw_drivers`;
    - uninstalls every module that depends on one of those;
-   - deactivates their views and menus, and strips Enterprise view modes (`grid`, `gantt`, `cohort`, `map`).
+   - deactivates their views, menus and scheduled actions (online bank sync, invoice OCR, follow-ups, AI embeddings, ...), and strips Enterprise view modes (`grid`, `gantt`, `cohort`, `map`).
 
 Without this, `odoo -u all` puts such modules back into `to install`/`to upgrade` and Odoo logs *"Some modules have inconsistent states"*. If that ever happens anyway, step 3 resets them. Modules that *are* in Community but still pending are left alone, and the tool tells you which `odoo -u` command finishes them.
 

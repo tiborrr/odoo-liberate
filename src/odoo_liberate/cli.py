@@ -268,21 +268,25 @@ def build_scrub_queries(community_modules=None, available_modules=None, reset_se
         "UPDATE ir_ui_view SET active = false WHERE id IN (SELECT res_id FROM ir_model_data WHERE model = 'ir.ui.view' AND module IN (SELECT name FROM ir_module_module WHERE state = 'uninstalled'));",
         # 3. Deactivate menus for uninstalled modules
         "UPDATE ir_ui_menu SET active = false WHERE id IN (SELECT res_id FROM ir_model_data WHERE model = 'ir.ui.menu' AND module IN (SELECT name FROM ir_module_module WHERE state = 'uninstalled'));",
+        # 4. Deactivate scheduled actions of uninstalled modules (online bank sync, OCR, follow-ups,
+        #    AI embeddings, currency rates, ...). `odoo -u all` does not remove them and they keep
+        #    firing against code that is no longer there.
+        "UPDATE ir_cron SET active = false WHERE active AND id IN (SELECT res_id FROM ir_model_data WHERE model = 'ir.cron' AND module IN (SELECT name FROM ir_module_module WHERE state = 'uninstalled'));",
     ]
 
-    # 4. Clean up Enterprise view modes from window actions
+    # 5. Clean up Enterprise view modes from window actions
     for view_mode in UNSUPPORTED_VIEW_MODES:
         queries.append(f"UPDATE ir_act_window SET view_mode = REPLACE(view_mode, ',{view_mode}', '') WHERE view_mode ILIKE '%{view_mode}%';")
         queries.append(f"UPDATE ir_act_window SET view_mode = REPLACE(view_mode, '{view_mode},', '') WHERE view_mode ILIKE '%{view_mode}%';")
 
-    # 5. Delete specific view mode bindings that force Enterprise views
+    # 6. Delete specific view mode bindings that force Enterprise views
     if UNSUPPORTED_VIEW_MODES:
         queries.append(f"DELETE FROM ir_act_window_view WHERE view_mode IN ({sql_list(UNSUPPORTED_VIEW_MODES)});")
 
-    # 6. Run any custom cleanup queries provided by contributors
+    # 7. Run any custom cleanup queries provided by contributors
     queries.extend(CUSTOM_CLEANUP_QUERIES)
 
-    # 7. Reset passwords and disable 2FA
+    # 8. Reset passwords and disable 2FA
     if reset_security:
         queries.extend(SECURITY_CLEANUP_QUERIES)
     return queries
