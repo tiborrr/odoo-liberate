@@ -1,0 +1,61 @@
+name: Update Community module lists
+
+# Odoo keeps adding Community modules within a stable version. A stale list would make the
+# scrub treat such a new module as cloud-only and uninstall it, so refresh the lists monthly.
+on:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Regenerate lists for every bundled version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versions=$(ls src/odoo_liberate/community_modules/*.txt | xargs -n1 basename | sed 's/\.txt$//')
+          scripts/update_community_modules.sh $versions
+
+      - name: Keep only real module changes
+        id: diff
+        run: |
+          # The header line records upstream commits and changes every run; ignore it.
+          if git diff -U0 -- src/odoo_liberate/community_modules | grep -qE '^[+-][a-z0-9_]'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff -U0 -- src/odoo_liberate/community_modules | grep -E '^[+-][a-z0-9_]' > module-changes.txt || true
+          else
+            git checkout -- src/odoo_liberate/community_modules
+          fi
+
+      - name: Open pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="chore/update-module-lists-$(date +%Y-%m)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add src/odoo_liberate/community_modules
+          git commit -m "chore: refresh bundled Odoo Community module lists"
+          git push --force origin "$branch"
+          {
+            echo "Odoo added or removed Community modules since the last refresh. Without this update, the scrub would treat a newly added Community module as cloud-only and uninstall it."
+            echo
+            echo "Module changes (+ added, - removed):"
+            echo '```'
+            cat module-changes.txt
+            echo '```'
+            echo
+            echo "Merge and cut a patch release so installs pick it up. Checks don't run automatically on PRs opened by GITHUB_TOKEN; close and reopen this PR to trigger them."
+          } > body.md
+          gh pr view "$branch" >/dev/null 2>&1 || gh pr create --base main --head "$branch" \
+            --title "chore: refresh bundled Odoo Community module lists" --body-file body.md

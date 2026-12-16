@@ -1,27 +1,28 @@
 import argparse
 import os
 import re
-import sys
-import zipfile
 import shutil
-import tempfile
 import subprocess
+import sys
+import tempfile
+import zipfile
+from importlib import resources
 
 from . import __version__
 from .queries import (
-    UNSUPPORTED_VIEW_MODES,
-    UNSUPPORTED_MODULES,
-    ODOO_AUTHORS,
     CUSTOM_CLEANUP_QUERIES,
+    EXPECTED_RESTORE_ERRORS,
+    ODOO_AUTHORS,
     SECURITY_CLEANUP_QUERIES,
     UNACCENT_PREPARE_QUERIES,
-    EXPECTED_RESTORE_ERRORS,
+    UNSUPPORTED_MODULES,
+    UNSUPPORTED_VIEW_MODES,
 )
 
 # Module states Odoo leaves behind when an update could not finish a module.
 PENDING_STATES = ('to install', 'to upgrade', 'to remove')
 
-COMMUNITY_MODULES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'community_modules')
+COMMUNITY_MODULES = resources.files(__package__).joinpath('community_modules')
 
 
 def sql_literal(value):
@@ -128,7 +129,7 @@ def run_pg_restore(db_kwargs, dump_path):
     cmd = _psql_cmd(db_kwargs, '-q', '-X', '-o', os.devnull, '-f', dump_path)
 
     try:
-        result = subprocess.run(cmd, env=_psql_env(db_kwargs), capture_output=True)
+        result = subprocess.run(cmd, env=_psql_env(db_kwargs), capture_output=True, check=False)
     except FileNotFoundError:
         print("Error: `psql` was not found in your PATH.")
         sys.exit(1)
@@ -173,15 +174,17 @@ def major_version(latest_version):
     return match.group(1) if match else None
 
 
+def bundled_versions():
+    """Returns the Odoo versions that have a bundled Community module list."""
+    return sorted(entry.name[:-4] for entry in COMMUNITY_MODULES.iterdir() if entry.name.endswith('.txt'))
+
+
 def load_community_modules(version):
     """Returns the bundled set of Odoo Community module names for a major version, or None."""
-    if not version:
+    if not version or version not in bundled_versions():
         return None
-    path = os.path.join(COMMUNITY_MODULES_DIR, f'{version}.txt')
-    if not os.path.isfile(path):
-        return None
-    with open(path, encoding='utf-8') as fh:
-        return {line.strip() for line in fh if line.strip() and not line.startswith('#')}
+    text = COMMUNITY_MODULES.joinpath(f'{version}.txt').read_text(encoding='utf-8')
+    return {line.strip() for line in text.splitlines() if line.strip() and not line.startswith('#')}
 
 
 def detect_community_modules(db_kwargs):
@@ -193,7 +196,7 @@ def detect_community_modules(db_kwargs):
     if modules:
         print(f"Detected Odoo {version}; checking modules against the {len(modules)} modules shipped with Community {version}.")
     else:
-        known = sorted(f[:-4] for f in os.listdir(COMMUNITY_MODULES_DIR) if f.endswith('.txt'))
+        known = bundled_versions()
         print(f"Detected Odoo {version or 'unknown version'}; no bundled Community module list "
               f"(available: {', '.join(known)}). Falling back to the license and dependency checks; "
               "pass --addons-path for an exact check.")

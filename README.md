@@ -9,7 +9,7 @@ When you restore an Odoo Enterprise backup on an Odoo Community instance, the da
 `odoo-liberate` automates the process of extracting the backup, restoring the database, copying the filestore, and most importantly, scrubbing these Enterprise (and Odoo Online-only) artifacts directly from the database using SQL queries, so your instance can boot properly on Community Edition.
 
 ## Requirements
-- Python 3.8+
+- Python 3.10+ (the same minimum as Odoo 17–19)
 - `psql` available in your system's PATH
 
 ## Installation
@@ -122,6 +122,8 @@ The bundled Community module lists (`src/odoo_liberate/community_modules/<versio
 ```bash
 scripts/update_community_modules.sh 17.0 18.0 19.0
 ```
+
+The *Update Community module lists* workflow does this on the 1st of every month and opens a PR when Odoo added or removed modules; merge it and cut a patch release.
 
 ## Contributing
 

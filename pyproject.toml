@@ -1,21 +1,22 @@
 [project]
 name = "odoo-liberate"
-version = "0.2.0"
+version = "0.2.1"
 description = "A zero-dependency CLI tool to migrate Odoo Enterprise databases to Community Edition by stripping proprietary artifacts."
 authors = [{ name = "tiborrr", email = "tibor@casteleijn.com" }]
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 dependencies = []
 
 keywords = ["odoo", "migration", "database", "community", "enterprise"]
-license = { file = "LICENSE" }
+license = "MIT"
+license-files = ["LICENSE"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: System Administrators",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
     "Topic :: Database",
 ]
 
@@ -26,6 +27,9 @@ Issues = "https://github.com/tiborrr/odoo-liberate/issues"
 
 [project.scripts]
 odoo-liberate = "odoo_liberate.cli:main"
+
+[tool.ruff]
+line-length = 140
 
 [build-system]
 requires = ["uv_build>=0.9.11,<0.14.0"]
