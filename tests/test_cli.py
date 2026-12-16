@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from odoo_liberate import cli  # noqa: E402
+from odoo_liberate import cli
 
 
 class SqlQuotingTest(unittest.TestCase):
@@ -37,6 +37,9 @@ class VersionDetectionTest(unittest.TestCase):
         # Odoo Online LGPL-3 modules that are not in Community
         for name in ("account_online_payment", "ai_fields", "hw_drivers"):
             self.assertNotIn(name, cli.load_community_modules("19.0"))
+
+    def test_bundled_versions(self):
+        self.assertEqual(cli.bundled_versions(), ["17.0", "18.0", "19.0"])
 
     def test_unknown_version_has_no_list(self):
         self.assertIsNone(cli.load_community_modules("saas~18.4"))
@@ -81,7 +84,7 @@ class UninstallQueryTest(unittest.TestCase):
 
 class RestoreErrorsTest(unittest.TestCase):
     def test_classifies_expected_odoo_online_noise(self):
-        stderr = "\n".join([
+        lines = [
             "psql:/tmp/dump.sql:5: error: invalid command \\restrict",
             'psql:/tmp/dump.sql:53: ERROR:  extension "vector" is not available',
             "DETAIL:  Could not open extension control file",
@@ -89,7 +92,8 @@ class RestoreErrorsTest(unittest.TestCase):
             'psql:/tmp/dump.sql:70: ERROR:  relation "public.ai_embedding" does not exist',
             'psql:/tmp/dump.sql:80: ERROR:  type "public.vector" does not exist',
             'psql:/tmp/dump.sql:90: ERROR:  duplicate key value violates unique constraint "x"',
-        ])
+        ]
+        stderr = "\n".join(lines)
         expected, unexpected = cli.classify_restore_errors(stderr)
         self.assertEqual(len(expected), 5)
         self.assertEqual(unexpected, ['ERROR:  duplicate key value violates unique constraint "x"'])
@@ -109,9 +113,8 @@ class AddonsPathTest(unittest.TestCase):
         self.assertEqual(mods, {"base", "custom"})
 
     def test_requires_base(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaises(SystemExit):
-                cli.read_addons_path(tmp)
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit):
+            cli.read_addons_path(tmp)
 
 
 if __name__ == "__main__":
